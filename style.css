@@ -58,7 +58,32 @@ button:disabled { opacity: 0.6; cursor: wait; }
 .msg.okay  { display: block; background: #E4F3E1; color: var(--green-deep); }
 .msg a { color: inherit; font-weight: 700; }
 .center { text-align: center; }
-.loading { color: var(--muted); font-size: 14px; padding: 40px 0; text-align: center; }
+.loading { color: var(--muted); font-size: 14px; padding: 48px 0; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.spinner {
+  width: 34px; height: 34px; border-radius: 50%;
+  border: 3.5px solid var(--line);
+  border-top-color: var(--green-deep);
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* cute entrance: card pops in with a gentle overshoot */
+@keyframes cardPop {
+  0%   { opacity: 0; transform: scale(0.9) translateY(14px); }
+  60%  { opacity: 1; transform: scale(1.02) translateY(-2px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+.pop { animation: cardPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fadeup { animation: fadeUp 0.45s ease both; }
+/* the little tip panel drifts in just after the card */
+.pop + .panel { animation: fadeUp 0.45s ease 0.18s both; }
+@media (prefers-reduced-motion: reduce) {
+  .pop, .fadeup, .pop + .panel, .spinner { animation: none; }
+}
 
 /* membership card */
 .card {

@@ -13,7 +13,7 @@
     <div class="name">Language Exchange Club<span>University of Melbourne</span></div>
   </div>
 
-  <div id="app" class="loading">Checking against the members roster…</div>
+  <div id="app" class="loading"><div class="spinner"></div>Checking against the members roster…</div>
 
   <script>
     var q = new URLSearchParams(location.search);
@@ -39,7 +39,7 @@
         app.innerHTML = '<div class="panel center"><h1>Connection hiccup</h1><p class="sub">Couldn\'t reach the roster — check the connection and rescan.</p></div>';
         return;
       }
-      app.className = '';
+      app.className = 'pop';
       var at = esc(r && r.checkedAt || '');
 
       if (r && r.state === 'valid') {

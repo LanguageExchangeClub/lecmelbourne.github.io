@@ -9,7 +9,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
-  <div id="app" class="loading">Loading your card…</div>
+  <div id="app" class="loading"><div class="spinner"></div>Loading your card…</div>
 
   <script>
     var token = new URLSearchParams(location.search).get('t') || '';
@@ -59,7 +59,7 @@
 
       app.className = '';
       app.innerHTML =
-        '<div class="' + cls + '">' +
+        '<div class="' + cls + ' pop">' +
           '<div class="top"><div class="mark">LEC</div><div class="club">Language Exchange Club<br>University of Melbourne</div></div>' +
           '<div class="member-name">' + esc(r.name) + '</div>' +
           (r.committee ? '<div class="member-role">' + esc(r.role) + '</div>' : '') +
