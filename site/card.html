@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LEC Membership Card</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="config.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+  <div id="app" class="loading">Loading your card…</div>
+
+  <script>
+    var token = new URLSearchParams(location.search).get('t') || '';
+    var app = document.getElementById('app');
+    var deadline = 0, busy = false;
+
+    function verifyUrl(x) {
+      var base = location.href.split('?')[0].replace(/card\.html$/, 'verify.html');
+      return base + '?t=' + encodeURIComponent(token) + '&x=' + encodeURIComponent(x);
+    }
+
+    function esc(s) {
+      var d = document.createElement('div');
+      d.textContent = String(s == null ? '' : s);
+      return d.innerHTML;
+    }
+
+    async function load() {
+      if (!token) return notFound();
+      var r;
+      try { r = await lecApi({ action: 'card', t: token }); }
+      catch (e) {
+        app.innerHTML = '<div class="panel center"><h1>Connection hiccup</h1><p class="sub">Couldn\'t load your card — check your connection and refresh.</p></div>';
+        return;
+      }
+      if (!r || r.status !== 'ok') return notFound();
+      render(r);
+    }
+
+    function notFound() {
+      app.className = '';
+      app.innerHTML =
+        '<div class="brand"><div class="mark">LEC</div><div class="name">Language Exchange Club<span>University of Melbourne</span></div></div>' +
+        '<div class="panel center"><h1>Card not found</h1>' +
+        '<p class="sub">This card link isn\'t valid. If you\'re an LEC member, re-claim with your details — you\'ll get your original card back.</p>' +
+        '<a class="btnlink" href="index.html">Re-claim my card</a></div>';
+    }
+
+    function render(r) {
+      var cls = 'card ' + r.state + (r.committee ? ' committee' : '');
+      var pill = r.state === 'expired'
+        ? '<span class="pill bad">EXPIRED</span>'
+        : (r.committee ? '<span class="pill committee">COMMITTEE</span>' : '<span class="pill good">MEMBER</span>');
+      var qrCaption = r.state === 'expired'
+        ? '<p>Expired — renew via UMSU</p>'
+        : '<p class="timer">Live code · new one in <b id="left">–:––</b></p><p>Scan with any phone camera</p>';
+
+      app.className = '';
+      app.innerHTML =
+        '<div class="' + cls + '">' +
+          '<div class="top"><div class="mark">LEC</div><div class="club">Language Exchange Club<br>University of Melbourne</div></div>' +
+          '<div class="member-name">' + esc(r.name) + '</div>' +
+          (r.committee ? '<div class="member-role">' + esc(r.role) + '</div>' : '') +
+          '<div class="meta">' +
+            '<div><span>MEMBER ID</span><b>' + esc(r.member_id) + '</b></div>' +
+            '<div><span>EXPIRES</span><b>' + esc(r.expiry) + '</b></div>' +
+            '<div><span>STATUS</span>' + pill + '</div>' +
+          '</div>' +
+          '<div class="qrbox"><div class="qr" id="qr"></div>' + qrCaption + '</div>' +
+        '</div>' +
+        '<div class="panel"><h2>Keep it one tap away</h2>' +
+        '<p class="sub" style="margin-bottom:0"><b>iPhone:</b> in Safari, tap Share → <i>Add to Home Screen</i>.<br>' +
+        '<b>Android:</b> in Chrome, tap ⋮ → <i>Add to Home screen</i>.</p></div>';
+
+      if (r.state === 'active' && r.qr) {
+        draw(verifyUrl(r.qr.x));
+        deadline = Date.now() + Number(r.qr.msLeft);
+        startTimer();
+      } else {
+        draw(verifyUrl('expired'));
+      }
+    }
+
+    function draw(url) {
+      var el = document.getElementById('qr');
+      el.innerHTML = '';
+      new QRCode(el, { text: url, width: 168, height: 168, correctLevel: QRCode.CorrectLevel.M });
+    }
+
+    function startTimer() {
+      setInterval(function () {
+        var leftEl = document.getElementById('left');
+        if (!leftEl) return;
+        var ms = deadline - Date.now();
+        if (ms <= 0) { refresh(); ms = 0; }
+        var s = Math.ceil(ms / 1000);
+        leftEl.textContent = Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
+      }, 500);
+    }
+
+    async function refresh() {
+      if (busy) return;
+      busy = true;
+      try {
+        var r = await lecApi({ action: 'fresh', t: token });
+        if (r && r.status === 'ok') {
+          draw(verifyUrl(r.x));
+          deadline = Date.now() + Number(r.msLeft);
+        } else {
+          deadline = Date.now() + 15000;
+        }
+      } catch (e) {
+        deadline = Date.now() + 15000; // retry shortly
+      }
+      busy = false;
+    }
+
+    load();
+  </script>
+</body>
+</html>
