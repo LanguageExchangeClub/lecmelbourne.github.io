@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LEC — Claim your membership card</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="config.js"></script>
+</head>
+<body>
+  <div class="brand">
+    <div class="mark">LEC</div>
+    <div class="name">Language Exchange Club<span>University of Melbourne</span></div>
+  </div>
+
+  <div class="panel">
+    <h1>Claim your membership card</h1>
+    <p class="sub">Paid LEC members only. Enter your student ID and full name — if you're on the members list, your card is issued instantly.</p>
+
+    <form id="claimForm">
+      <label>Student ID
+        <input id="sid" inputmode="numeric" autocomplete="off" placeholder="e.g. 1023847">
+        <span class="fieldhint">Not a UniMelb student? Leave this blank.</span>
+      </label>
+      <label>Full name
+        <input id="name" type="text" autocomplete="name" required placeholder="e.g. Iroha Hokazono">
+        <span class="fieldhint">As it appears on your enrolment.</span>
+      </label>
+      <button id="btn" type="submit">Get my card</button>
+    </form>
+
+    <div id="msg" class="msg" role="alert"></div>
+
+    <p class="hint">
+      Not a member yet? Get your membership from the
+      <a href="https://umsu.unimelb.edu.au/buddy-up/clubs/clubs-listing/join/7085/" target="_blank" rel="noopener">UMSU website!</a>
+    </p>
+  </div>
+
+  <script>
+    var form = document.getElementById('claimForm');
+    var btn = document.getElementById('btn');
+    var msg = document.getElementById('msg');
+    var CONTACT = '<a href="mailto:languageexchangeunimelb@gmail.com?subject=Digital%20Membership%20Activation">Email us</a> or DM ' +
+      '<a href="https://www.instagram.com/lecmelbourne" target="_blank" rel="noopener">@lecmelbourne</a>' +
+      ' with the subject “Digital Membership Activation”.';
+
+    form.addEventListener('submit', async function (ev) {
+      ev.preventDefault();
+      setBusy(true);
+      show('Checking the members list…', 'okay');
+      var r;
+      try {
+        r = await lecApi({
+          action: 'claim',
+          sid: document.getElementById('sid').value,
+          name: document.getElementById('name').value
+        });
+      } catch (e) {
+        setBusy(false);
+        show('Couldn’t reach the members list — check your connection and try again.', 'error');
+        return;
+      }
+      onResult(r);
+    });
+
+    function onResult(r) {
+      if (r && r.status === 'ok' && r.token) {
+        var cardUrl = 'card.html?t=' + encodeURIComponent(r.token);
+        btn.style.display = 'none';
+        var a = document.createElement('a');
+        a.href = cardUrl;
+        a.className = 'btnlink';
+        a.textContent = 'Open my card';
+        form.insertAdjacentElement('afterend', a);
+        show("You're on the list ✓ — bookmark your card once it opens.", 'okay');
+        window.location.href = cardUrl;
+        return;
+      }
+      setBusy(false);
+      msg.className = 'msg error';
+      if (r && r.status === 'not_found') {
+        msg.innerHTML = "We couldn't find that student ID + name on the LEC members list. " +
+          "Check both match your uni enrolment (the name UMSU has for you).<br><br>Still stuck? " + CONTACT;
+      } else if (r && r.status === 'expired') {
+        msg.innerHTML = 'Your LEC membership expired' + (r.expiry ? ' on ' + r.expiry : '') +
+          '. Renew through the <a href="https://umsu.unimelb.edu.au/buddy-up/clubs/clubs-listing/join/7085/" target="_blank" rel="noopener">UMSU website</a>, then claim again.';
+      } else if (r && r.status === 'ambiguous') {
+        msg.innerHTML = 'More than one member shares that name, so we need to sort this out by hand. ' + CONTACT;
+      } else if (r && r.status === 'missing') {
+        msg.textContent = "Please enter your full name (and your student ID if you're a UniMelb student).";
+      } else {
+        msg.innerHTML = 'Something went wrong on our side. Try again in a moment — or ' + CONTACT;
+      }
+    }
+
+    function setBusy(b) {
+      btn.disabled = b;
+      btn.textContent = b ? 'Checking…' : 'Get my card';
+    }
+
+    function show(text, kind) {
+      msg.className = 'msg ' + kind;
+      msg.textContent = text;
+    }
+  </script>
+</body>
+</html>

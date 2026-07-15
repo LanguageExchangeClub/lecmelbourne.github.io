@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LEC Membership Check</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="config.js"></script>
+</head>
+<body>
+  <div class="brand">
+    <div class="mark">LEC</div>
+    <div class="name">Language Exchange Club<span>University of Melbourne</span></div>
+  </div>
+
+  <div id="app" class="loading">Checking against the members roster…</div>
+
+  <script>
+    var q = new URLSearchParams(location.search);
+    var app = document.getElementById('app');
+
+    function esc(s) {
+      var d = document.createElement('div');
+      d.textContent = String(s == null ? '' : s);
+      return d.innerHTML;
+    }
+
+    function rows(r) {
+      return '<div class="rows">' +
+        '<div class="row"><span>Name</span><b>' + esc(r.name) + '</b></div>' +
+        '<div class="row"><span>Member ID</span><b>' + esc(r.member_id) + '</b></div>';
+    }
+
+    async function load() {
+      var r;
+      try {
+        r = await lecApi({ action: 'verify', t: q.get('t') || '', x: q.get('x') || '' });
+      } catch (e) {
+        app.innerHTML = '<div class="panel center"><h1>Connection hiccup</h1><p class="sub">Couldn\'t reach the roster — check the connection and rescan.</p></div>';
+        return;
+      }
+      app.className = '';
+      var at = esc(r && r.checkedAt || '');
+
+      if (r && r.state === 'valid') {
+        app.innerHTML = '<div class="verify ok">' +
+          '<div class="band"><div class="glyph">✓</div><h1>Valid LEC member</h1></div>' +
+          rows(r) + '<div class="row"><span>Valid through</span><b>' + esc(r.expiry) + '</b></div></div>' +
+          '<p class="checked">Checked live against the LEC members roster · ' + at + '</p></div>';
+      } else if (r && r.state === 'expired') {
+        app.innerHTML = '<div class="verify bad">' +
+          '<div class="band"><div class="glyph">✕</div><h1>Membership expired</h1></div>' +
+          rows(r) + '<div class="row"><span>Expired</span><b>' + esc(r.expiry) + '</b></div></div>' +
+          '<p class="checked">This card is no longer valid for member discounts · ' + at + '</p></div>';
+      } else if (r && r.state === 'stale') {
+        app.innerHTML = '<div class="verify bad">' +
+          '<div class="band"><div class="glyph">✕</div><h1>Code out of date</h1></div>' +
+          '<p class="checked" style="padding-top:18px">This QR code has expired — codes rotate every few minutes, so screenshots don\'t stay valid. Ask the member to show their live card and rescan · ' + at + '</p></div>';
+      } else {
+        app.innerHTML = '<div class="verify bad">' +
+          '<div class="band"><div class="glyph">✕</div><h1>Not a valid LEC card</h1></div>' +
+          '<p class="checked" style="padding-top:18px">This link doesn\'t match any card on the LEC roster · ' + at + '</p></div>';
+      }
+    }
+
+    load();
+  </script>
+</body>
+</html>
